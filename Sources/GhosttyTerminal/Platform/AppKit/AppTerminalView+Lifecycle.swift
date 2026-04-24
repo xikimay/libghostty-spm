@@ -66,6 +66,15 @@
                     name: NSWindow.didResignKeyNotification,
                     object: window
                 )
+                NotificationCenter.default.addObserver(
+                    self,
+                    selector: #selector(windowDidChangeOcclusionState),
+                    name: NSWindow.didChangeOcclusionStateNotification,
+                    object: window
+                )
+                // Initial sync so the surface knows its current visibility.
+                let visible = window?.occlusionState.contains(.visible) ?? true
+                core.surface?.setOcclusion(visible)
             } else {
                 core.stopDisplayLink()
                 core.freeSurface()
@@ -81,6 +90,11 @@
 
         @objc internal func windowDidResignKey(_: Notification) {
             core.setFocus(false)
+        }
+
+        @objc internal func windowDidChangeOcclusionState(_: Notification) {
+            let visible = window?.occlusionState.contains(.visible) ?? false
+            core.surface?.setOcclusion(visible)
         }
 
         override func setFrameSize(_ newSize: NSSize) {
