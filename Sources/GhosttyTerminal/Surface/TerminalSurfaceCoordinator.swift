@@ -46,6 +46,15 @@ final class TerminalSurfaceCoordinator {
     var onMetricsUpdate: (() -> Void)?
     var onCellSizeDidChange: (() -> Void)?
 
+    /// Called whenever a new ghostty surface has been built (after a
+    /// controller swap, configuration change, or initial attach). The
+    /// platform view uses this hook to re-apply state that lives on the
+    /// view but needs to be synced down into the freshly created C surface
+    /// — host occlusion in particular, since the new surface starts in the
+    /// default visible state and would otherwise spend frames drawing while
+    /// the host considers the view hidden.
+    var onSurfaceRebuild: (() -> Void)?
+
     /// Called after every display-link render (`tick`).
     ///
     /// When `synchronizeMetrics` sends a new pixel size to ghostty via
@@ -125,6 +134,7 @@ final class TerminalSurfaceCoordinator {
         surface = TerminalSurface(rawSurface)
         TerminalDebugLog.log(.lifecycle, "surface rebuild succeeded")
         synchronizeMetrics()
+        onSurfaceRebuild?()
     }
 
     // MARK: - Metrics

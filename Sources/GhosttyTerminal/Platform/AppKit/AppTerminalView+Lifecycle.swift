@@ -73,8 +73,7 @@
                     object: window
                 )
                 // Initial sync so the surface knows its current visibility.
-                let visible = window?.occlusionState.contains(.visible) ?? true
-                core.surface?.setOcclusion(visible)
+                applyEffectiveOcclusion()
             } else {
                 core.stopDisplayLink()
                 core.freeSurface()
@@ -93,8 +92,23 @@
         }
 
         @objc internal func windowDidChangeOcclusionState(_: Notification) {
-            let visible = window?.occlusionState.contains(.visible) ?? false
-            core.surface?.setOcclusion(visible)
+            applyEffectiveOcclusion()
+        }
+
+        /// Forwarded by an embedding host to mark the surface as effectively
+        /// invisible (e.g. it's in a workspace pane that's currently scrolled
+        /// offscreen). Ghostty skips Metal draws while occluded; parsing and
+        /// scrollback continue. The effective state combines this flag with
+        /// the host window's `occlusionState`.
+        public func setHostOcclusion(_ visible: Bool) {
+            guard hostVisible != visible else { return }
+            hostVisible = visible
+            applyEffectiveOcclusion()
+        }
+
+        internal func applyEffectiveOcclusion() {
+            let windowVisible = window?.occlusionState.contains(.visible) ?? false
+            core.surface?.setOcclusion(windowVisible && hostVisible)
         }
 
         override func setFrameSize(_ newSize: NSSize) {

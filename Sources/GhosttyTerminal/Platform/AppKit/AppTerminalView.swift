@@ -15,6 +15,13 @@
         var metalLayer: CAMetalLayer?
         var inputHandler: TerminalKeyEventHandler?
 
+        /// Host-driven visibility flag. Set to `false` when the embedding app
+        /// keeps the surface in the view hierarchy but it isn't actually on
+        /// screen (offscreen pane, hidden tab, etc.). Combined with the host
+        /// window's `occlusionState` to decide whether Ghostty should run its
+        /// Metal draw path. See `setHostOcclusion(_:)`.
+        var hostVisible: Bool = true
+
         public weak var delegate: (any TerminalSurfaceViewDelegate)? {
             get { core.delegate }
             set { core.delegate = newValue }
@@ -86,6 +93,9 @@
             }
             core.onPostRender = { [weak self] in
                 self?.enforceMetalLayerScale()
+            }
+            core.onSurfaceRebuild = { [weak self] in
+                self?.applyEffectiveOcclusion()
             }
         }
 
