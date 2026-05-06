@@ -76,6 +76,15 @@
                     name: NSWindow.didResignKeyNotification,
                     object: window
                 )
+                NotificationCenter.default.addObserver(
+                    self,
+                    selector: #selector(windowDidChangeOcclusionState),
+                    name: NSWindow.didChangeOcclusionStateNotification,
+                    object: window
+                )
+                // Initial sync so the surface knows its current visibility.
+                windowVisible = window?.occlusionState.contains(.visible) ?? true
+                applyEffectiveVisibility()
             } else {
                 core.stopDisplayLink()
                 core.setFocus(false)
@@ -92,6 +101,11 @@
             core.setFocus(false)
         }
 
+        @objc internal func windowDidChangeOcclusionState(_: Notification) {
+            windowVisible = window?.occlusionState.contains(.visible) ?? false
+            applyEffectiveVisibility()
+        }
+
         private func removeWindowObservers() {
             // Remove any existing key-window observers before registering for the
             // current window. AppKit can move the view directly between windows
@@ -104,6 +118,11 @@
             NotificationCenter.default.removeObserver(
                 self,
                 name: NSWindow.didResignKeyNotification,
+                object: nil
+            )
+            NotificationCenter.default.removeObserver(
+                self,
+                name: NSWindow.didChangeOcclusionStateNotification,
                 object: nil
             )
         }

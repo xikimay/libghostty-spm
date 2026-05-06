@@ -16,6 +16,13 @@
         var inputHandler: TerminalKeyEventHandler?
         var lastPerformKeyEvent: TimeInterval?
 
+        /// Effective visibility is the AND of these two flags. `windowVisible`
+        /// follows `NSWindow.occlusionState`; `hostVisible` is set by an
+        /// embedding host that keeps surfaces in the view hierarchy while
+        /// some are off-screen (workspace strip, hidden tab, etc.).
+        var windowVisible: Bool = true
+        var hostVisible: Bool = true
+
         public weak var delegate: (any TerminalSurfaceViewDelegate)? {
             get { core.delegate }
             set { core.delegate = newValue }
@@ -32,7 +39,13 @@
         }
 
         public func setSurfaceVisible(_ visible: Bool) {
-            core.setDisplayVisible(visible)
+            guard hostVisible != visible else { return }
+            hostVisible = visible
+            applyEffectiveVisibility()
+        }
+
+        internal func applyEffectiveVisibility() {
+            core.setDisplayVisible(windowVisible && hostVisible)
         }
 
         var surface: TerminalSurface? {
